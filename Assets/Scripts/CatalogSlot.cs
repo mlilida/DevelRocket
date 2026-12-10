@@ -4,13 +4,17 @@ using UnityEngine.UI;
 
 public class CatalogSlot : MonoBehaviour
 {
+    [SerializeField] private LotteryData data;
+    public LotteryData LotteryData => data; 
     [SerializeField] private string ticketName;
     [SerializeField, Min(0)] private int price;
+    [Header("테이블에 생성될 prefab")]
     [SerializeField] private GameObject ticketPrefab;
-
+    [Header("Game Objects")]
     [SerializeField] private TMP_Text nameText;
     [SerializeField] private TMP_Text priceText;
     [SerializeField] private Button purchaseButton;
+    internal Button PurchaseButton => purchaseButton != null ? purchaseButton : GetComponent<Button>();
 
     [Header("레벨 관리")]
     [SerializeField] private RectMask2D experienceMask;
@@ -34,6 +38,13 @@ public class CatalogSlot : MonoBehaviour
 
     public void Initialize(CatalogShop ticketShop)
     {
+        if(data != null)
+        {
+            ticketName = data.lotteryName;
+            price = data.price;
+            ticketPrefab = data.lotteryTablePrefab;
+            GetComponent<UnlockEffect>().unlockLevel = data.requiredPlayerLevel;
+        }
         unlockRegistration?.Cancel();
 
         shop = ticketShop;
@@ -45,8 +56,7 @@ public class CatalogSlot : MonoBehaviour
         if (priceText != null)
             priceText.text = price.ToString();
 
-        if (purchaseButton == null)
-            purchaseButton = GetComponent<Button>();
+        purchaseButton = PurchaseButton;
 
         if (purchaseButton != null)
         {

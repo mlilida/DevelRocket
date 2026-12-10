@@ -39,6 +39,11 @@ public class InspectViewManager : MonoBehaviour
     [SerializeField] private InspectDetailPanel detailPanel;
     [SerializeField] private Button resultButton;
 
+    [Header("스크래치 오디오")]
+    [SerializeField] private AudioSource scratchSound;
+    [SerializeField] private AudioSource getCoinSound;
+    private float scratchSoundUntil;
+
     [Header("얼룩 오브젝트 생성 설정")]
     [SerializeField] private GameObject stainOverlayPrefab; // SpriteRenderer + Scratchable이 붙은 프리팹
     [SerializeField] private Transform stainOverlayParent;  // 생성할 부모(없으면 null)
@@ -88,6 +93,31 @@ public class InspectViewManager : MonoBehaviour
         {
             gameManager = controllerObj.GetComponent<GameManager>();
         }
+    }
+
+    internal void ReportManualScratch(IInspectableSource item)
+    {
+        if (scratchSound == null || scratchSound.clip == null || Time.timeScale <= 0f ||
+            item == null || !ReferenceEquals(ActiveScratchTarget, item))
+            return;
+
+        scratchSoundUntil = Time.unscaledTime + 0.08f;
+        if (!scratchSound.isPlaying)
+            scratchSound.Play();
+    }
+
+    internal void PlayScratchComplete()
+    {
+        if (getCoinSound != null && getCoinSound.clip != null)
+            getCoinSound.PlayOneShot(getCoinSound.clip);
+    }
+
+    private void LateUpdate()
+    {
+        if (scratchSound != null && scratchSound.isPlaying &&
+            (Time.timeScale <= 0f || ActiveScratchTarget == null ||
+             Time.unscaledTime >= scratchSoundUntil || Input.GetMouseButtonUp(0)))
+            scratchSound.Stop();
     }
 
     private RectTransform EnsureCenterPreviewRect()
@@ -195,7 +225,11 @@ public class InspectViewManager : MonoBehaviour
 
         if (resultButton != null)
         {
-            if (target.IsCleaned)
+            bool shouldShowResult = target is Lottery lottery
+                ? (lottery.HasMatched || lottery.IsCleaned)
+                : target.IsCleaned;
+
+            if (shouldShowResult)
             {
                 ShowResultButton(target);
             }
@@ -254,17 +288,17 @@ public class InspectViewManager : MonoBehaviour
             }
         }
 
-        if (centerPreviewImage != null)
-        {
-            centerPreviewImage.sprite = sprite;
-            centerPreviewImage.enabled = sprite != null;
-        }
+        // if (centerPreviewImage != null)
+        // {
+        //     // centerPreviewImage.sprite = sprite;
+        //     centerPreviewImage.enabled = sprite != null;
+        // }
 
-        if (centerPreviewRenderer != null)
-        {
-            centerPreviewRenderer.sprite = sprite;
-            centerPreviewRenderer.enabled = sprite != null;
-        }
+        // if (centerPreviewRenderer != null)
+        // {
+        //     centerPreviewRenderer.sprite = sprite;
+        //     centerPreviewRenderer.enabled = sprite != null;
+        // }
     }
 
     public void OpenTrophyView(Trophy trophy)
@@ -294,7 +328,7 @@ public class InspectViewManager : MonoBehaviour
 
     public void OpenLotteryView(Lottery lottery)
     {
-        if (lottery == null || lottery.Data == null || lottery.Data.lotteryPrefab == null)
+        if (lottery == null || lottery.Data == null || lottery.Data.lotteryViewPrefab == null)
         {
             Debug.LogWarning("OpenLotteryView: lottery 또는 lotteryPrefab이 null입니다.");
             return;
@@ -303,7 +337,7 @@ public class InspectViewManager : MonoBehaviour
         HidePreview();
         HideCenterPreviewVisuals();
 
-        GameObject lotteryPrefab = lottery.Data.lotteryPrefab;
+        GameObject lotteryPrefab = lottery.Data.lotteryViewPrefab;
         GameObject targetInstance = null;
 
         foreach (var previewObj in LotteryPreviews)
@@ -430,6 +464,9 @@ public class InspectViewManager : MonoBehaviour
 
     public void SetState(ViewState nextState)
     {
+        if (nextState == ViewState.Table && scratchSound != null)
+            scratchSound.Stop();
+
         CurrentState = nextState;
         bool isInspect = nextState == ViewState.Inspect;
 
@@ -483,13 +520,16 @@ public class InspectViewManager : MonoBehaviour
         if (target is Trophy trophy)
         {
             OnTrophyCleaned(trophy);
+            ShowResultButton(target);
         }
         else if (target is Lottery lottery)
         {
             OnLotteryCleaned(lottery);
+            if (lottery.HasMatched || lottery.IsCleaned)
+            {
+                ShowResultButton(lottery);
+            }
         }
-
-        ShowResultButton(target);
     }
 
     public void OnTrophyCleaned(Trophy trophy)
@@ -521,10 +561,23 @@ public class InspectViewManager : MonoBehaviour
             target.DestoryItem();
         });
 
+        GameAudio.RegisterButton(resultButton);
         TMP_Text label = resultButton.GetComponentInChildren<TMP_Text>();
         if (label != null)
             label.text = $"${target.Reward}";
 
         resultButton.gameObject.SetActive(true);
+        PlayScratchComplete();
+    }
+    public void OnLotteryMatched(Lottery lottery)
+    {
+        if (lottery == null) return;
+
+        currentTarget = lottery;
+
+        if (IsInspecting)
+        {
+            ShowResultButton(lottery);
+        }
     }
 }

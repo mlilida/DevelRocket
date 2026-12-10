@@ -37,10 +37,18 @@ public class GameManager : MonoBehaviour
     internal UnlockEffect.Scheduler UnlockEffects { get; private set; }
     public PlayerUpgradeManager Upgrades { get; private set; }
     private float coinSizeUpgradeMultiplier = 1f;
+
+    [Header("Lottery Base Feel (Upgrade Multiplier Applied On Top)")]
+    [SerializeField][Range(0.1f, 1f)] private float lotteryBaseSizeScale = 0.45f;
+    [SerializeField][Range(0.05f, 1f)] private float lotteryBaseAlphaScale = 0.25f;
+    [SerializeField] [Range(0.1f, 1f)] private float cleanThreshold = 0.7f; 
+    public float LotteryBaseSizeScale => lotteryBaseSizeScale;
+    public float LotteryBaseAlphaScale => lotteryBaseAlphaScale;
     public float CoinSizeMultiplier => coinSizeUpgradeMultiplier *
         ((Upgrades?.GetLevel(UpgradeType.Kind) ?? 0) <= 1 ? 0.5f : 1f);
     public float CoinAlphaMultiplier { get; private set; } = 1f;
     public float LuckMultiplier { get; private set; } = 1f;
+    public float CleanThreshold => cleanThreshold;
 
 
     private void Awake()
@@ -96,6 +104,7 @@ public class GameManager : MonoBehaviour
         if (Level < levelExpInfo.Length && Exp >= levelExpInfo[Level])
         {
             Level++;
+            GameAudio.Play(SoundEffect.LevelUp);
             PhoneEventController.Instance?.CheckLevelEvents(Level);
             CheckScratchBotUnlock(Level);
             Exp = 0;
@@ -230,6 +239,12 @@ public class GameManager : MonoBehaviour
 
         // F2: 업그레이드 테스트용 돈 추가
         if (Input.GetKeyDown(KeyCode.F2))
+        {
+            AddMoney(1000);
+        }
+        
+        // F3: 엔딩 테스트용 돈 추가
+        if (Input.GetKeyDown(KeyCode.F3))
         {
             AddMoney(100000);
         }

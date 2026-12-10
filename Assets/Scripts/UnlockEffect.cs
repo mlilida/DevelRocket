@@ -8,7 +8,7 @@ public sealed class UnlockEffect : MonoBehaviour
 {
     private enum Playback { None, Automatic, Confirm }
 
-    [SerializeField, Min(0)] private int unlockLevel;
+    public int unlockLevel;
     [SerializeField] private Playback playback;
     [SerializeField] private UnlockLotteryCatalog effectPrefab;
     [SerializeField] private Texture2D lightTexture;
@@ -230,6 +230,7 @@ public sealed class UnlockEffect : MonoBehaviour
                 return null;
 
             UnlockLotteryCatalog visual = UnityEngine.Object.Instantiate(effect.effectPrefab, table, false);
+            GameAudio.RegisterButtons(visual.gameObject);
             RectTransform rect = (RectTransform)visual.transform;
             rect.position += table.TransformPoint(table.rect.center) - rect.TransformPoint(rect.rect.center);
             rect.SetAsLastSibling();
