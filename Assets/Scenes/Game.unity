@@ -3260,17 +3260,21 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7029072843607576578, guid: 30e7eb5b629f65642a207e4b9a476236, type: 3}
-      propertyPath: canvasRect
-      value: 
-      objectReference: {fileID: 1489247442}
+      propertyPath: equipmentList.Array.data[0].equipmentPrefabOverride
+      value:
+      objectReference: {fileID: 4382154160015985177, guid: fcbd2baba7f630b4a95294759fdf77cc, type: 3}
     - target: {fileID: 7029072843607576578, guid: 30e7eb5b629f65642a207e4b9a476236, type: 3}
       propertyPath: gameManager
       value: 
       objectReference: {fileID: 7527014586162837633}
     - target: {fileID: 7029072843607576578, guid: 30e7eb5b629f65642a207e4b9a476236, type: 3}
-      propertyPath: unlockLightTexture
-      value: 
-      objectReference: {fileID: 2800000, guid: ce53761f6ab1519419fe88bf947ca400, type: 3}
+      propertyPath: equipmentList.Array.data[0].unlockLevel
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7029072843607576578, guid: 30e7eb5b629f65642a207e4b9a476236, type: 3}
+      propertyPath: equipmentList.Array.data[1].unlockLevel
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 7571291557748851499, guid: 30e7eb5b629f65642a207e4b9a476236, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -3321,7 +3325,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7952588149342728083, guid: 30e7eb5b629f65642a207e4b9a476236, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 0.00079345703
+      value: 0.0009765625
       objectReference: {fileID: 0}
     - target: {fileID: 7994922925460622214, guid: 30e7eb5b629f65642a207e4b9a476236, type: 3}
       propertyPath: m_AnchoredPosition.y

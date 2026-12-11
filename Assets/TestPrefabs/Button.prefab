@@ -211,7 +211,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8dba1180e0359c64e91fa99ac42a3621, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Draggable
-  objectButton: {fileID: 8869982331607946058}
   dragSprite: {fileID: 8190475260628822138}
   highlightAngle: 10
 --- !u!1 &6890571751446824346
