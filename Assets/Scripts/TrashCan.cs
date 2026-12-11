@@ -16,8 +16,7 @@ public class TrashCan : MonoBehaviour, IDropHandler
             return;
 
         GameAudio.Play(SoundEffect.TrashCan);
-        Destroy(item);
-
-        Debug.Log("아이템 삭제 완료");
+        if (!TableItemPool.TryReturn(item))
+            Destroy(item);
     }
 }

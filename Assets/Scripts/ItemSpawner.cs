@@ -13,6 +13,7 @@ public class SpawnedTableItemSaveData
     public int reward;
 }
 
+[RequireComponent(typeof(TableItemPool))]
 public class ItemSpawner : MonoBehaviour
 {
     [Header("일반 아이템")]
@@ -23,7 +24,7 @@ public class ItemSpawner : MonoBehaviour
 
     [Header("생성 및 드래그 영역")]
     [SerializeField] private RectTransform spawnTable;
-    [SerializeField] public RectTransform dragArea;
+    [SerializeField] private RectTransform dragArea;
 
     [Header("레이어 분리 (복권 아래 / 봇 위)")]
     [SerializeField] private RectTransform lotteryLayer;
@@ -35,20 +36,34 @@ public class ItemSpawner : MonoBehaviour
 
     [Header("스크래치 봇")]
     [SerializeField] private GameObject scratchBotPrefab;
-    [SerializeField] private Vector2 bottomRightPadding = new Vector2(120f, 120f);
 
-    private readonly List<RectTransform> spawnItems = new List<RectTransform>();
-    private readonly List<Vector2> targetpoints = new List<Vector2>();
-    private readonly List<GameObject> activeTableItems = new List<GameObject>();
+    private TableItemPool itemPool;
+    private readonly List<(RectTransform Item, Vector2 Target)> movingItems =
+        new List<(RectTransform Item, Vector2 Target)>();
 
-    private float objectSpeed = 600f;
+    private const float ObjectSpeed = 600f;
 
     private GameObject spawnedScratchBot;
     public GameObject SpawnedScratchBot => spawnedScratchBot;
-     internal RectTransform TableEffectParent => lotteryLayer != null ? lotteryLayer : spawnTable;
+    internal RectTransform TableEffectParent => lotteryLayer != null ? lotteryLayer : spawnTable;
 
-    public bool TrySpawnItem(GameObject item)
+    private void Awake()
     {
+        if (!TryGetComponent(out itemPool))
+            itemPool = gameObject.AddComponent<TableItemPool>();
+
+        itemPool.Returning += StopMoving;
+    }
+
+    private void OnDestroy()
+    {
+        if (itemPool != null)
+            itemPool.Returning -= StopMoving;
+    }
+
+    public bool TrySpawnItem(GameObject item, out GameObject spawnedObject)
+    {
+        spawnedObject = null;
         if (spawnTable == null)
             return false;
 
@@ -62,14 +77,6 @@ public class ItemSpawner : MonoBehaviour
             UnityEngine.Random.Range(minY, maxY)
         );
 
-        return TrySpawnItem(item, targetpoint, out _);
-    }
-
-    public bool TrySpawnItem(
-        GameObject item,
-        Vector2 targetpoint,
-        out GameObject spawnedObject)
-    {
         return TrySpawnItem(item, targetpoint, false, out spawnedObject);
     }
 
@@ -82,38 +89,27 @@ public class ItemSpawner : MonoBehaviour
         GameObject item,
         Vector2 targetpoint,
         bool centerOnTable,
-        out GameObject spawnedObject)
-    {
-        return TrySpawnItemInternal(
-            item,
-            targetpoint,
-            centerOnTable,
-            lotteryLayer != null ? lotteryLayer : spawnTable,
-            out spawnedObject
-        );
-    }
-
-    private bool TrySpawnItemInternal(
-        GameObject item,
-        Vector2 targetpoint,
-        bool centerOnTable,
-        RectTransform targetParent,
-        out GameObject spawnedObject)
+        out GameObject spawnedObject,
+        bool restoring = false)
     {
         spawnedObject = null;
 
-        RectTransform parentRect = targetParent != null ? targetParent : spawnTable;
+        RectTransform parentRect = TableEffectParent;
         if (parentRect == null || item == null ||
             !item.TryGetComponent<RectTransform>(out _))
             return false;
 
-        spawnedObject = Instantiate(
-            item,
-            transform.position,
-            Quaternion.identity,
-            parentRect
-        );
-        GameAudio.RegisterButtons(spawnedObject);
+        if (item.TryGetComponent<Lottery>(out _) || item.TryGetComponent<Trophy>(out _))
+        {
+            spawnedObject = itemPool.Rent(item, parentRect, transform.position, restoring);
+            if (spawnedObject == null)
+                return false;
+        }
+        else
+        {
+            spawnedObject = Instantiate(item, transform.position, Quaternion.identity, parentRect);
+            GameAudio.RegisterButtons(spawnedObject);
+        }
 
         RectTransform spawnItem =
             spawnedObject.GetComponent<RectTransform>();
@@ -127,44 +123,33 @@ public class ItemSpawner : MonoBehaviour
             targetpoint = spawnItem.anchoredPosition + parentRect.rect.center - itemCenter;
         }
 
-        Draggable draggable =
-            spawnedObject.GetComponent<Draggable>();
-
-        if (draggable != null)
-        {
+        if (spawnedObject.TryGetComponent(out Draggable draggable))
             draggable.SetTableRect(dragArea);
-        }
 
-        RegisterSpawnedTableItem(spawnedObject);
-
-        spawnItems.Add(spawnItem);
-        targetpoints.Add(targetpoint);
+        if (restoring)
+            spawnItem.anchoredPosition = targetpoint;
+        else
+            movingItems.Add((spawnItem, targetpoint));
 
         return true;
     }
 
-    private void RegisterSpawnedTableItem(GameObject spawnedObject)
+    private void StopMoving(GameObject item)
     {
-        if (spawnedObject == null) return;
-        if (spawnedObject.GetComponent<Lottery>() != null || spawnedObject.GetComponent<Trophy>() != null)
-        {
-            if (!activeTableItems.Contains(spawnedObject))
-                activeTableItems.Add(spawnedObject);
-        }
+        RectTransform rect = item.GetComponent<RectTransform>();
+        int index = movingItems.FindIndex(moving => moving.Item == rect);
+        if (index >= 0)
+            movingItems.RemoveAt(index);
     }
 
     public List<SpawnedTableItemSaveData> ExportSpawnedTableItems()
     {
         List<SpawnedTableItemSaveData> result = new List<SpawnedTableItemSaveData>();
 
-        for (int i = activeTableItems.Count - 1; i >= 0; i--)
+        foreach (GameObject go in itemPool.ActiveItems)
         {
-            GameObject go = activeTableItems[i];
-            if (go == null || !go)
-            {
-                activeTableItems.RemoveAt(i);
+            if (go == null)
                 continue;
-            }
 
             RectTransform rt = go.GetComponent<RectTransform>();
             Vector2 pos = rt != null ? rt.anchoredPosition : Vector2.zero;
@@ -205,19 +190,15 @@ public class ItemSpawner : MonoBehaviour
             }
         }
 
+        result.Reverse();
         return result;
     }
 
     public void RestoreSpawnedTableItems(List<SpawnedTableItemSaveData> savedItems)
     {
-        for (int i = activeTableItems.Count - 1; i >= 0; i--)
-        {
-            if (activeTableItems[i] != null && activeTableItems[i])
-                Destroy(activeTableItems[i]);
-        }
-        activeTableItems.Clear();
-        spawnItems.Clear();
-        targetpoints.Clear();
+        foreach (GameObject item in new List<GameObject>(itemPool.ActiveItems))
+            itemPool.Return(item);
+        movingItems.Clear();
 
         if (savedItems == null || savedItems.Count == 0)
             return;
@@ -235,17 +216,7 @@ public class ItemSpawner : MonoBehaviour
             }
 
             Vector2 savedPos = new Vector2(entry.posX, entry.posY);
-            if (TrySpawnItem(prefab, savedPos, out GameObject spawned))
-            {
-                RectTransform rt = spawned.GetComponent<RectTransform>();
-                if (rt != null)
-                {
-                    rt.anchoredPosition = savedPos;
-                    int idx = spawnItems.IndexOf(rt);
-                    if (idx >= 0 && idx < targetpoints.Count)
-                        targetpoints[idx] = savedPos;
-                }
-            }
+            TrySpawnItem(prefab, savedPos, false, out _, restoring: true);
         }
     }
 
@@ -342,37 +313,29 @@ public class ItemSpawner : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Alpha1))
+        if (GameplayInput.DebugSpawnItem.WasPressedThisFrame())
         {
             if (items != null && items.Count > 0)
             {
                 int randomIndex = UnityEngine.Random.Range(0, items.Count);
-                TrySpawnItem(items[randomIndex]);
+                TrySpawnItem(items[randomIndex], out _);
             }
         }
 
-        for (int i = spawnItems.Count - 1; i >= 0; i--)
+        for (int i = movingItems.Count - 1; i >= 0; i--)
         {
-            if (spawnItems[i] == null)
+            var (item, target) = movingItems[i];
+            if (item == null)
             {
-                spawnItems.RemoveAt(i);
-                targetpoints.RemoveAt(i);
+                movingItems.RemoveAt(i);
                 continue;
             }
 
-            spawnItems[i].anchoredPosition = Vector2.MoveTowards(
-                spawnItems[i].anchoredPosition,
-                targetpoints[i],
-                objectSpeed * Time.deltaTime
-            );
+            item.anchoredPosition = Vector2.MoveTowards(
+                item.anchoredPosition, target, ObjectSpeed * Time.deltaTime);
 
-            if (Vector2.Distance(
-                spawnItems[i].anchoredPosition,
-                targetpoints[i]) < 0.01f)
-            {
-                spawnItems.RemoveAt(i);
-                targetpoints.RemoveAt(i);
-            }
+            if (Vector2.Distance(item.anchoredPosition, target) < 0.01f)
+                movingItems.RemoveAt(i);
         }
     }
 }

@@ -12,6 +12,8 @@ public class Trophy : MonoBehaviour, IInspectableSource
     [SerializeField] private Button TrophyButton;
     private GameObject stainOverlay;
 
+    internal TableItemPool Pool { get; set; }
+
     public TrophyData Data => trophyData;
     private int sellPriceAtSpawn;
     private float breakChanceAtSpawn;
@@ -20,16 +22,26 @@ public class Trophy : MonoBehaviour, IInspectableSource
 
 
 
-    private void Awake()
+    private void OnEnable()
     {
         sellPriceAtSpawn = trophyData != null ? trophyData.GetSellPriceAfterClean() : 0;
         breakChanceAtSpawn = trophyData != null ? trophyData.GetBreakChance() : 0f;
     }
 
-    private void OnDestroy()
+    internal void ResetForPool()
+    {
+        IsCleaned = false;
+        Reward = 0;
+        RemoveOverlay();
+    }
+
+    private void OnDestroy() => RemoveOverlay();
+
+    private void RemoveOverlay()
     {
         if (stainOverlay != null)
         {
+            stainOverlay.SetActive(false);
             Destroy(stainOverlay);
             stainOverlay = null;
         }
@@ -96,8 +108,9 @@ public class Trophy : MonoBehaviour, IInspectableSource
         // InspectViewManager.Instance?.PlayScratchComplete();
     }
 
-    public void DestoryItem()
+    public void Consume()
     {
-        Destroy(gameObject);
+        if (!TableItemPool.TryReturn(gameObject))
+            Destroy(gameObject);
     }
 }

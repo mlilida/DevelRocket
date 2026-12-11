@@ -115,14 +115,14 @@ public class UiManager : MonoBehaviour
 
         if (cursorImage != null)
         {
-            cursorImage.rectTransform.position = Input.mousePosition;
+            cursorImage.rectTransform.position = GameplayInput.PointerPosition;
             return;
         }
 
         if (targetCamera == null) targetCamera = Camera.main;
         if (targetCamera == null) return;
 
-        Vector3 screenPos = Input.mousePosition;
+        Vector3 screenPos = GameplayInput.PointerPosition;
         screenPos.z = Mathf.Abs(targetCamera.transform.position.z);
 
         Vector3 worldPos = targetCamera.ScreenToWorldPoint(screenPos);
@@ -155,7 +155,7 @@ public class UiManager : MonoBehaviour
             clickSpriteUntil = 0f;
         }
 
-        if (cursorMode == CursorMode.Default && Input.GetMouseButtonDown(0))
+        if (cursorMode == CursorMode.Default && GameplayInput.PrimaryClick.WasPressedThisFrame())
             clickSpriteUntil = Time.unscaledTime + ClickSpriteDuration;
 
         int coinLevel = gameManager?.Upgrades?.GetLevel(UpgradeType.Kind) ?? 0;
@@ -170,7 +170,7 @@ public class UiManager : MonoBehaviour
     {
         Sprite sprite = cursorMode switch
         {
-            CursorMode.Scrubber => Input.GetMouseButton(0) && useScrubberSprite != null
+            CursorMode.Scrubber => GameplayInput.PrimaryClick.IsPressed() && useScrubberSprite != null
                 ? useScrubberSprite : scrubberSprite,
             CursorMode.Coin => GetCoinSprite(coinLevel),
             _ => Time.unscaledTime < clickSpriteUntil && useCursorSprite != null

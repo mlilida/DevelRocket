@@ -229,7 +229,7 @@ public class GameManager : MonoBehaviour
             return;
 
         // F1: 현재 레벨 필요 경험치만큼 한 번에 추가 (연타하면 6레벨까지 금방 도달)
-        if (Input.GetKeyDown(KeyCode.F1))
+        if (GameplayInput.DebugLevelUp.WasPressedThisFrame())
         {
             int requiredExp = Level < levelExpInfo.Length
                 ? levelExpInfo[Level]
@@ -238,13 +238,13 @@ public class GameManager : MonoBehaviour
         }
 
         // F2: 업그레이드 테스트용 돈 추가
-        if (Input.GetKeyDown(KeyCode.F2))
+        if (GameplayInput.DebugAddGold.WasPressedThisFrame())
         {
             AddMoney(1000);
         }
         
         // F3: 엔딩 테스트용 돈 추가
-        if (Input.GetKeyDown(KeyCode.F3))
+        if (GameplayInput.DebugReachEnding.WasPressedThisFrame())
         {
             AddMoney(100000);
         }

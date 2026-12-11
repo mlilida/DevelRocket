@@ -17,6 +17,7 @@ public class Scratchable : MonoBehaviour
     public IconArea OwnerIconArea { get; set; }
 
     private Texture2D runtimeTex;
+    private Sprite runtimeSprite;
     private Color32[] pixels;
     private int texWidth;
     private int texHeight;
@@ -133,13 +134,13 @@ public class Scratchable : MonoBehaviour
         runtimeTex.SetPixels32(pixels);
         runtimeTex.Apply();
 
-        Sprite newSprite = Sprite.Create(
+        runtimeSprite = Sprite.Create(
             runtimeTex,
             new Rect(0, 0, texWidth, texHeight),
             new Vector2(0.5f, 0.5f),
             srcSprite.pixelsPerUnit
         );
-        dirtyRenderer.sprite = newSprite;
+        dirtyRenderer.sprite = runtimeSprite;
     }
 
     void Update()
@@ -163,10 +164,10 @@ public class Scratchable : MonoBehaviour
         if (targetCamera == null) targetCamera = Camera.main;
         if (targetCamera == null) return;
 
-        Vector3 mouseWorld3D = targetCamera.ScreenToWorldPoint(Input.mousePosition);
+        Vector3 mouseWorld3D = targetCamera.ScreenToWorldPoint(GameplayInput.PointerPosition);
         Vector2 currentWorld = new Vector2(mouseWorld3D.x, mouseWorld3D.y);
 
-        if (Input.GetMouseButtonDown(0))
+        if (GameplayInput.PrimaryClick.WasPressedThisFrame())
         {
             isErasing = true;
             prevWorldPos = currentWorld;
@@ -174,7 +175,7 @@ public class Scratchable : MonoBehaviour
             runtimeTex.SetPixels32(pixels);
             runtimeTex.Apply();
         }
-        else if (Input.GetMouseButton(0) && isErasing)
+        else if (GameplayInput.PrimaryClick.IsPressed() && isErasing)
         {
             float dist = Vector2.Distance(prevWorldPos, currentWorld);
             float stepSize = Mathf.Max(0.03f, GetEffectiveBrushRadius() * 0.25f);
@@ -190,7 +191,7 @@ public class Scratchable : MonoBehaviour
             runtimeTex.Apply();
             prevWorldPos = currentWorld;
         }
-        else if (Input.GetMouseButtonUp(0))
+        else if (GameplayInput.PrimaryClick.WasReleasedThisFrame())
         {
             isErasing = false;
         }
@@ -287,6 +288,7 @@ public class Scratchable : MonoBehaviour
 
     void OnDestroy()
     {
+        if (runtimeSprite != null) Destroy(runtimeSprite);
         if (runtimeTex != null) Destroy(runtimeTex);
     }
     private float GetEffectiveBrushRadius()

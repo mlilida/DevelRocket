@@ -37,6 +37,10 @@ public class Draggable : MonoBehaviour,
         if (!TryGetComponent(out canvasGroup))
             canvasGroup = gameObject.AddComponent<CanvasGroup>();
         defaultRotation = objectRect.localRotation;
+    }
+
+    private void OnEnable()
+    {
         SetDragging(false);
     }
 
@@ -79,6 +83,8 @@ public class Draggable : MonoBehaviour,
     private void OnDisable()
     {
         SetDragging(false);
+        isTilted = false;
+        objectRect.localRotation = defaultRotation;
     }
 
     public void OnPointerDown(PointerEventData eventData)

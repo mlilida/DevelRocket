@@ -130,7 +130,7 @@ public class PausePanelController : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (GameplayInput.TogglePause.WasPressedThisFrame())
         {
             TogglePanel();
             return;

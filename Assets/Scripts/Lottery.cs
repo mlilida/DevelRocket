@@ -25,12 +25,10 @@ public class Lottery : MonoBehaviour, IInspectableSource
     [SerializeField] private Button lotteryButton;
     [SerializeField] private Image image;
 
-    [Header("매칭 발광 연출")]
-    [SerializeField] private Sprite matchedGlowSprite;
-    [SerializeField] private float glowDuration = 0.6f;
-
     private GameObject stainOverlay;
     private Scratchable[] ownedScratchables;
+
+    internal TableItemPool Pool { get; set; }
 
     public LotteryData Data => lotteryData;
 
@@ -43,7 +41,6 @@ public class Lottery : MonoBehaviour, IInspectableSource
     private readonly List<int> currentOpened = new List<int>();
     private readonly HashSet<int> highlightedSlots = new HashSet<int>();
     private readonly List<OpenedSymbolChance> lastEvaluatedChances = new List<OpenedSymbolChance>();
-    private Coroutine glowRoutine;
     private float rollLuckMultiplier = 1f;
     private GameManager gameManager;
     private UIJackpotEffectController jackpotEffectController;
@@ -56,15 +53,26 @@ public class Lottery : MonoBehaviour, IInspectableSource
         var controller = GameObject.FindWithTag("GameController");
         gameManager = controller != null ? controller.GetComponent<GameManager>() : null;
         jackpotEffectController = controller != null ? controller.GetComponent<UIJackpotEffectController>() : null;
-        if (lotteryData != null)
-        {
-            Initialize(lotteryData);
-        }
+        Initialize(lotteryData);
     }
 
-    public void Initialize(LotteryData data)
+    private void OnEnable()
     {
-        lotteryData = data;
+        if (currentLotteryIcons == null)
+            Initialize(lotteryData);
+    }
+
+    internal void ResetForPool()
+    {
+        RemoveOverlay();
+        ownedScratchables = null;
+        slotAreasByIndex.Clear();
+        ResetResult();
+        currentLotteryIcons = null;
+    }
+
+    private void ResetResult()
+    {
         currentOpened.Clear();
         highlightedSlots.Clear();
         lastEvaluatedChances.Clear();
@@ -72,6 +80,13 @@ public class Lottery : MonoBehaviour, IInspectableSource
         IsJackpot = false;
         IsCleaned = false;
         HasMatched = false;
+        JackpotReward = 0;
+    }
+
+    public void Initialize(LotteryData data)
+    {
+        lotteryData = data;
+        ResetResult();
 
         if (lotteryData == null) return;
 
@@ -255,9 +270,10 @@ public class Lottery : MonoBehaviour, IInspectableSource
         detailPanel.ShowLottery(lotteryData, rollLuckMultiplier);
     }
 
-    public void DestoryItem()
+    public void Consume()
     {
-        Destroy(gameObject);
+        if (!TableItemPool.TryReturn(gameObject))
+            Destroy(gameObject);
     }
 
     public GameObject GetStainOverlay()
@@ -291,10 +307,13 @@ public class Lottery : MonoBehaviour, IInspectableSource
         }
     }
 
-    private void OnDestroy()
+    private void OnDestroy() => RemoveOverlay();
+
+    private void RemoveOverlay()
     {
         if (stainOverlay != null)
         {
+            stainOverlay.SetActive(false);
             Destroy(stainOverlay);
             stainOverlay = null;
         }

@@ -14,7 +14,7 @@ public interface IInspectableSource
     Sprite GetInspectSprite();
     float GetInspectScale();
     void OpenInDetailPanel(InspectDetailPanel detailPanel);
-    void DestoryItem();
+    void Consume();
     void HandleClick();
     void CompleteScratch();
     int Reward { get; }
@@ -116,7 +116,7 @@ public class InspectViewManager : MonoBehaviour
     {
         if (scratchSound != null && scratchSound.isPlaying &&
             (Time.timeScale <= 0f || ActiveScratchTarget == null ||
-             Time.unscaledTime >= scratchSoundUntil || Input.GetMouseButtonUp(0)))
+             Time.unscaledTime >= scratchSoundUntil || GameplayInput.PrimaryClick.WasReleasedThisFrame()))
             scratchSound.Stop();
     }
 
@@ -147,7 +147,7 @@ public class InspectViewManager : MonoBehaviour
         RectTransform previewArea = GetCenterPreviewRectTransform();
         if (previewArea != null && previewArea.gameObject.activeInHierarchy)
         {
-            Vector2 screenPos = Input.mousePosition;
+            Vector2 screenPos = GameplayInput.PointerPosition;
             Camera eventCam = GetEventCamera(previewArea);
 
             // CenterPreviewImage 영역 안을 클릭한 경우 닫지 않음
@@ -441,6 +441,12 @@ public class InspectViewManager : MonoBehaviour
         }
     }
 
+    internal void CloseInspectFor(GameObject item)
+    {
+        if (currentTarget is Component target && target.gameObject == item)
+            CloseInspect();
+    }
+
     public void CloseInspect()
     {
         if (detailPanel != null)
@@ -558,7 +564,7 @@ public class InspectViewManager : MonoBehaviour
                 gameManager.AddExp(target.Reward);
             }
             CloseInspect();
-            target.DestoryItem();
+            target.Consume();
         });
 
         GameAudio.RegisterButton(resultButton);

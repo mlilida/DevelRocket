@@ -53,7 +53,7 @@ public class DialogueManager : MonoBehaviour, IPointerClickHandler
         if (!isActive) return;
         if (Time.unscaledTime < ignoreInputUntil) return;
 
-        if (Input.GetKeyDown(KeyCode.Space))
+        if (GameplayInput.AdvanceDialogue.WasPressedThisFrame())
         {
             AdvanceOrCompleteLine();
         }

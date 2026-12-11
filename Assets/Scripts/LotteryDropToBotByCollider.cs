@@ -49,7 +49,7 @@ public class LotteryDropToBotByCollider : MonoBehaviour, IEndDragHandler
 
     public void TryHandleDropToBot()
     {
-        if (lastHandledFrame == Time.frameCount)
+        if (!isActiveAndEnabled || lastHandledFrame == Time.frameCount)
             return;
         lastHandledFrame = Time.frameCount;
 

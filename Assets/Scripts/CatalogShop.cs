@@ -123,11 +123,15 @@ public class CatalogShop : MonoBehaviour
         if (price < 0 || gameManager.Money < price)
             return false;
 
-        if (!itemSpawner.TrySpawnItem(ticketPrefab))
+        if (!itemSpawner.TrySpawnItem(ticketPrefab, out GameObject spawnedItem))
             return false;
 
         if (!gameManager.TrySpendMoney(price))
+        {
+            if (!TableItemPool.TryReturn(spawnedItem))
+                Destroy(spawnedItem);
             return false;
+        }
 
         GameAudio.Play(SoundEffect.Cash);
         return true;
